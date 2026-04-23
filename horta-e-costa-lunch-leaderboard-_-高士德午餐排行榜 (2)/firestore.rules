@@ -1,0 +1,71 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: recommendations
+    // Document ID: {recId}
+    // Fields:
+    //   - authorId: string (required)
+    //   - authorName: string
+    //   - restaurantName: string (required)
+    //   - dish: string (required)
+    //   - review: string
+    //   - category: string (required)
+    //   - createdAt: timestamp (required)
+    //   - wantToEatCount: number
+    //   - checkedInCount: number
+    //   - wantToEatUsers: list
+    //   - checkedInUsers: list
+    //   - heatPoints: number
+    //
+    // ===============================================================
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isValidRecommendation(data) {
+      return data.authorId is string &&
+             data.restaurantName is string && data.restaurantName.size() > 0 && data.restaurantName.size() < 100 &&
+             data.dish is string && data.dish.size() > 0 && data.dish.size() < 100 &&
+             data.category in ["ChaChaanTeng", "AsianNoodles", "CoffeeLight", "BentoTakeout"] &&
+             data.createdAt is timestamp &&
+             data.wantToEatCount is number &&
+             data.checkedInCount is number &&
+             data.heatPoints is number &&
+             data.status in ["active", "done"];
+    }
+
+    match /recommendations/{recId} {
+      allow read: if true;
+      
+      allow create: if isAuthenticated() && 
+                      isValidRecommendation(request.resource.data) && 
+                      request.resource.data.authorId == request.auth.uid &&
+                      request.resource.data.wantToEatCount == 0 &&
+                      request.resource.data.checkedInCount == 0 &&
+                      request.resource.data.heatPoints == 0 &&
+                      request.resource.data.status == "active";
+      
+      allow update: if isAuthenticated() && (
+        // Owner update
+        (isOwner(resource.data.authorId) && 
+         isValidRecommendation(request.resource.data) &&
+         request.resource.data.authorId == resource.data.authorId &&
+         request.resource.data.createdAt == resource.data.createdAt) ||
+        
+        // Social interaction update
+        (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['wantToEatCount', 'wantToEatUsers', 'checkedInCount', 'checkedInUsers', 'heatPoints', 'status']))
+      );
+      
+      allow delete: if isOwner(resource.data.authorId);
+    }
+  }
+}

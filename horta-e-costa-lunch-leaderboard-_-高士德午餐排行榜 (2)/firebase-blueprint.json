@@ -1,0 +1,30 @@
+{
+  "entities": {
+    "LunchRecommendation": {
+      "title": "Lunch Recommendation",
+      "description": "A lunch recommendation for a restaurant in Horta e Costa.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string", "description": "UID of the creator" },
+        "authorName": { "type": "string", "description": "Display name of the creator" },
+        "restaurantName": { "type": "string", "description": "Name of the restaurant" },
+        "dish": { "type": "string", "description": "Recommended dish" },
+        "review": { "type": "string", "description": "User review/evaluation" },
+        "category": { "type": "string", "enum": ["ChaChaanTeng", "AsianNoodles", "CoffeeLight", "BentoTakeout"], "description": "Category of the lunch" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Creation timestamp" },
+        "wantToEatCount": { "type": "number", "description": "Number of users who want to eat here" },
+        "checkedInCount": { "type": "number", "description": "Number of users who checked in" },
+        "wantToEatUsers": { "type": "array", "items": { "type": "string" }, "description": "List of UIDs who want to eat" },
+        "checkedInUsers": { "type": "array", "items": { "type": "string" }, "description": "List of UIDs who checked in" },
+        "heatPoints": { "type": "number", "description": "Calculated heat points (e.g., wantToEat * 1 + checkedIn * 2)" }
+      },
+      "required": ["authorId", "restaurantName", "dish", "category", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/recommendations/{recId}": {
+      "schema": "LunchRecommendation",
+      "description": "Collection of all lunch recommendations"
+    }
+  }
+}
